@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weather App</title>
+    <link rel="icon" type="image/x-icon" href="image/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="weather-container">
+    <h2>🌤 Weather App</h2>
+    <div class="input-group">
+      <input type="text" id="cityInput" placeholder="Enter city name" autocomplete="off">
+      <div class="suggestions" id="suggestions"></div>
+      <button onclick="getWeather()">Search</button>
+    </div>
+    <div class="weather-info" id="result">
+      <p>Enter a city to see weather 🌍</p>
+    </div>
+    <div class="loading" id="loading">Loading...</div>
+  </div>
+
+  <script>
+    const apiKey = "b1f96557ffbb457059fe8a5407430402";
+
+    // List of Indian state/UT capitals and major international cities
+ const cities = [
+  // Indian State Capitals (28 States)
+  "Amaravati","Haryana","Gurugram", "Itanagar", "Dispur", "Patna", "Raipur", "Panaji", "Gandhinagar",
+  "Shimla", "Ranchi", "Bengaluru", "Thiruvananthapuram", "Bhopal",
+  "Mumbai", "Imphal", "Shillong", "Aizawl", "Kohima", "Bhubaneswar", "Jaipur",
+  "Gangtok", "Chennai", "Hyderabad", "Agartala", "Lucknow", "Dehradun", "Kolkata",
+
+  // Union Territory Capitals (8 UTs)
+  "Port Blair", "Chandigarh", "Silvassa", "Daman", "Delhi", "Srinagar", "Leh", "Puducherry",
+
+  // Major Indian Metro & Tier-1 Cities
+  "Ahmedabad", "Pune", "Nagpur", "Kanpur", "Indore", "Vadodara", "Visakhapatnam",
+  "Coimbatore", "Varanasi", "Madurai", "Ghaziabad", "Rajkot", "Jodhpur",
+  "Chandrapur", "Mysuru", "Noida", "Faridabad", "Meerut", "Tiruchirappalli",
+  "Nashik", "Aurangabad", "Jabalpur", "Ludhiana", "Amritsar", "Allahabad",
+
+  // You can keep expanding this list with Tier-2, Tier-3 cities if required
+
+  // Major International Cities (same as before)
+  "New York", "London", "Paris", "Tokyo", "Sydney", "Dubai", "Singapore", 
+  "Hong Kong", "Los Angeles", "Chicago", "Toronto", "Berlin", "Moscow", 
+  "Beijing", "Shanghai", "Rio de Janeiro", "Cape Town", "Bangkok", "Seoul", 
+  "Mexico City", "Cairo", "Istanbul", "Lagos", "Jakarta"
+];
+
+
+    function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      const loadingDiv = document.getElementById("loading");
+      const suggestionsDiv = document.getElementById("suggestions");
+
+      if (!city) {
+        resultDiv.innerHTML = "<p>⚠️ Please enter a city name.</p>";
+        suggestionsDiv.style.display = "none";
+        return;
+      }
+
+      resultDiv.style.opacity = "0";
+      loadingDiv.style.display = "block";
+      suggestionsDiv.style.display = "none";
+
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`;
+
+      const xhr = new XMLHttpRequest();
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          loadingDiv.style.display = "none";
+          resultDiv.style.opacity = "1";
+          if (xhr.status === 200) {
+            const data = JSON.parse(xhr.responseText);
+            const weatherIcon = getWeatherIcon(data.weather[0].main);
+            updateBackground(data.weather[0].main);
+            resultDiv.innerHTML = `
+              <h3>🌍 ${data.name}, ${data.sys.country}</h3>
+              <p class="temp">${weatherIcon} ${data.main.temp}°C</p>
+              <p>💧 Humidity: ${data.main.humidity}%</p>
+              <p>🌥️ Weather: ${data.weather[0].description}</p>
+              <p>💨 Wind: ${data.wind.speed} m/s</p>
+            `;
+          } else {
+            resultDiv.innerHTML = "<p>❌ City not found or error fetching data.</p>";
+            updateBackground("default");
+          }
+        }
+      };
+
+      xhr.open("GET", url);
+      xhr.send();
+    }
+
+    function getWeatherIcon(weatherMain) {
+      switch (weatherMain.toLowerCase()) {
+        case "clear": return "☀️";
+        case "clouds": return "☁️";
+        case "rain": return "🌧️";
+        case "drizzle": return "🌦️";
+        case "thunderstorm": return "⛈️";
+        case "snow": return "❄️";
+        case "mist": case "fog": return "🌫️";
+        default: return "🌤️";
+      }
+    }
+
+    function updateBackground(weatherMain) {
+      const body = document.body;
+      let backgroundUrl;
+      switch (weatherMain.toLowerCase()) {
+        case "clear":
+          backgroundUrl = "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80"; // Sunny
+          break;
+        case "clouds":
+          backgroundUrl = "https://static.vecteezy.com/system/resources/thumbnails/028/664/428/small_2x/ai-ai-generated-breathtakingrealistic-4k-image-of-a-beautiful-sky-filled-with-fluffy-cumulus-clouds-a-serene-and-heavenly-natural-landscape-free-photo.jpg"; // Cloudy
+          break;
+        case "rain":
+        case "drizzle":
+          backgroundUrl = "https://static.vecteezy.com/system/resources/thumbnails/029/771/613/small_2x/epicgraphy-shot-of-rainy-season-background-enjoying-nature-rainfall-and-happy-life-concept-generative-ai-free-photo.jpeg"; // Rainy
+          break;
+        case "thunderstorm":
+          backgroundUrl = "https://rare-gallery.com/uploads/posts/4564015-lightning-storm-city-nature-cityscape-night-building.jpg"; // Thunderstorm
+          break;
+        case "snow":
+          backgroundUrl = "https://cdn.pixabay.com/video/2022/11/18/139519-772542591_tiny.jpg"; // Snowy
+          break;
+        case "mist":
+        case "fog":
+          backgroundUrl = "https://media.istockphoto.com/id/1163968623/photo/commuters-cars-drive-through-fog-on-city-street-at-twilight.jpg?s=612x612&w=0&k=20&c=U_7_S6Mu36z6G956zL0frPj3DYq8_UCKwJd4JbKdvOU="; // Misty/Foggy
+          break;
+        default:
+          backgroundUrl = "https://images.unsplash.com/photo-1504608524841-42fe6f032b4b?auto=format&fit=crop&w=1920&q=80"; // Default
+      }
+      body.style.background = `url('${backgroundUrl}') no-repeat center center fixed`;
+      body.style.backgroundSize = "cover";
+    }
+
+    // Autocomplete functionality
+    const cityInput = document.getElementById("cityInput");
+    const suggestionsDiv = document.getElementById("suggestions");
+
+    cityInput.addEventListener("input", function() {
+      const query = cityInput.value.trim().toLowerCase();
+      suggestionsDiv.innerHTML = "";
+      suggestionsDiv.style.display = "none";
+
+      if (query.length < 1) return; // Show suggestions after 1 character
+
+      const filteredCities = cities.filter(city => 
+        city.toLowerCase().startsWith(query)
+      );
+
+      if (filteredCities.length > 0) {
+        suggestionsDiv.style.display = "block";
+        filteredCities.forEach(city => {
+          const suggestionItem = document.createElement("div");
+          suggestionItem.classList.add("suggestion-item");
+          suggestionItem.textContent = city;
+          suggestionItem.addEventListener("click", () => {
+            cityInput.value = city;
+            suggestionsDiv.style.display = "none";
+            getWeather();
+          });
+          suggestionsDiv.appendChild(suggestionItem);
+        });
+      }
+    });
+
+    // Hide suggestions when clicking outside
+    document.addEventListener("click", function(event) {
+      if (!cityInput.contains(event.target) && !suggestionsDiv.contains(event.target)) {
+        suggestionsDiv.style.display = "none";
+      }
+    });
+
+    document.getElementById("cityInput").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        getWeather();
+        suggestionsDiv.style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>
